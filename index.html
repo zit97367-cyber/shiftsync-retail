@@ -1,0 +1,953 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Staff Shift Scheduler</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <style>
+    @import url('https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;600;700&family=Inter:wght@400;500;600&display=swap');
+    
+    * {
+      font-family: 'Inter', sans-serif;
+    }
+    
+    h1, h2, h3, button {
+      font-family: 'Space Grotesk', sans-serif;
+    }
+    
+    body {
+      background: linear-gradient(135deg, #f8fafc 0%, #e2e8f0 100%);
+      min-height: 100vh;
+    }
+    
+    .card {
+      background: white;
+      border-radius: 16px;
+      box-shadow: 0 4px 6px -1px rgb(0 0 0 / 0.05), 0 2px 4px -2px rgb(0 0 0 / 0.05);
+      transition: all 0.2s;
+    }
+    
+    .card:hover {
+      box-shadow: 0 10px 15px -3px rgb(0 0 0 / 0.08), 0 4px 6px -4px rgb(0 0 0 / 0.05);
+    }
+    
+    .btn-primary {
+      background: linear-gradient(135deg, #3b82f6 0%, #2563eb 100%);
+      color: white;
+      padding: 0.75rem 1.5rem;
+      border-radius: 10px;
+      font-weight: 600;
+      transition: all 0.2s;
+      border: none;
+      cursor: pointer;
+    }
+    
+    .btn-primary:hover {
+      transform: translateY(-2px);
+      box-shadow: 0 8px 16px -4px rgba(59, 130, 246, 0.4);
+    }
+    
+    .btn-secondary {
+      background: white;
+      color: #475569;
+      padding: 0.75rem 1.5rem;
+      border-radius: 10px;
+      font-weight: 600;
+      transition: all 0.2s;
+      border: 2px solid #e2e8f0;
+      cursor: pointer;
+    }
+    
+    .btn-secondary:hover {
+      border-color: #cbd5e1;
+      background: #f8fafc;
+    }
+    
+    .btn-danger {
+      background: #ef4444;
+      color: white;
+      padding: 0.5rem 1rem;
+      border-radius: 8px;
+      font-weight: 500;
+      transition: all 0.2s;
+      border: none;
+      cursor: pointer;
+      font-size: 0.875rem;
+    }
+    
+    .btn-danger:hover {
+      background: #dc2626;
+    }
+    
+    .status-badge {
+      padding: 0.5rem 1rem;
+      border-radius: 8px;
+      font-weight: 600;
+      font-size: 0.875rem;
+      display: inline-flex;
+      align-items: center;
+      gap: 0.5rem;
+      cursor: pointer;
+      transition: all 0.2s;
+      border: 2px solid transparent;
+    }
+    
+    .status-on-duty {
+      background: #dcfce7;
+      color: #166534;
+      border-color: #bbf7d0;
+    }
+    
+    .status-not-yet {
+      background: #fef3c7;
+      color: #92400e;
+      border-color: #fde68a;
+    }
+    
+    .status-absent {
+      background: #fee2e2;
+      color: #991b1b;
+      border-color: #fecaca;
+    }
+    
+    .status-badge:hover {
+      transform: translateY(-1px);
+    }
+    
+    input, select, textarea {
+      border: 2px solid #e2e8f0;
+      border-radius: 10px;
+      padding: 0.75rem;
+      width: 100%;
+      transition: all 0.2s;
+      font-size: 1rem;
+    }
+    
+    input:focus, select:focus, textarea:focus {
+      outline: none;
+      border-color: #3b82f6;
+      box-shadow: 0 0 0 3px rgba(59, 130, 246, 0.1);
+    }
+    
+    .shift-card {
+      background: white;
+      border: 2px solid #e2e8f0;
+      border-radius: 12px;
+      padding: 1rem;
+      margin-bottom: 0.75rem;
+      transition: all 0.2s;
+    }
+    
+    .shift-card:hover {
+      border-color: #cbd5e1;
+      box-shadow: 0 4px 6px -1px rgb(0 0 0 / 0.05);
+    }
+    
+    .calendar-day {
+      background: white;
+      border-radius: 12px;
+      padding: 1rem;
+      min-height: 120px;
+      border: 2px solid #e2e8f0;
+      transition: all 0.2s;
+    }
+    
+    .calendar-day:hover {
+      border-color: #cbd5e1;
+    }
+    
+    .modal-overlay {
+      position: fixed;
+      inset: 0;
+      background: rgba(0, 0, 0, 0.5);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      z-index: 50;
+      padding: 1rem;
+      animation: fadeIn 0.2s;
+    }
+    
+    @keyframes fadeIn {
+      from { opacity: 0; }
+      to { opacity: 1; }
+    }
+    
+    .modal-content {
+      background: white;
+      border-radius: 20px;
+      padding: 2rem;
+      max-width: 500px;
+      width: 100%;
+      max-height: 90vh;
+      overflow-y: auto;
+      animation: slideUp 0.3s;
+    }
+    
+    @keyframes slideUp {
+      from {
+        opacity: 0;
+        transform: translateY(20px);
+      }
+      to {
+        opacity: 1;
+        transform: translateY(0);
+      }
+    }
+    
+    .copy-link {
+      background: #f1f5f9;
+      padding: 0.75rem;
+      border-radius: 10px;
+      font-family: monospace;
+      font-size: 0.875rem;
+      word-break: break-all;
+      border: 2px solid #e2e8f0;
+    }
+
+    .dashboard-card {
+      background: white;
+      border-radius: 16px;
+      padding: 2rem;
+      box-shadow: 0 4px 6px -1px rgb(0 0 0 / 0.05);
+      transition: all 0.3s;
+      cursor: pointer;
+      border: 3px solid transparent;
+    }
+
+    .dashboard-card:hover {
+      transform: translateY(-8px);
+      box-shadow: 0 20px 25px -5px rgb(0 0 0 / 0.1);
+      border-color: #3b82f6;
+    }
+
+    .sync-indicator {
+      position: fixed;
+      bottom-4 right-4;
+      background: #10b981;
+      color: white;
+      padding: 0.75rem 1rem;
+      border-radius: 10px;
+      font-weight: 600;
+      z-index: 40;
+      animation: slideUp 0.3s;
+    }
+  </style>
+</head>
+<body>
+  <!-- Main Selection Screen -->
+  <div id="selectionScreen" class="min-h-screen flex items-center justify-center p-4">
+    <div class="max-w-5xl w-full">
+      <div class="text-center mb-12">
+        <h1 class="text-5xl font-bold text-slate-800 mb-4">Staff Shift Scheduler</h1>
+        <p class="text-xl text-slate-600">Select your dashboard</p>
+      </div>
+      
+      <div class="grid grid-cols-1 md:grid-cols-2 gap-8">
+        <!-- Manager Dashboard -->
+        <div class="dashboard-card" onclick="showManagerDashboard()">
+          <div class="text-6xl mb-4 text-center">👨‍💼</div>
+          <h2 class="text-2xl font-bold text-slate-800 mb-3 text-center">Staff Manager</h2>
+          <p class="text-slate-600 text-center mb-4">
+            Manage all shifts, view staff status, and generate employee links
+          </p>
+          <div class="space-y-2 text-sm text-slate-500">
+            <div>✓ Add, edit, delete shifts</div>
+            <div>✓ Weekly calendar view</div>
+            <div>✓ Monitor all staff status</div>
+            <div>✓ Generate employee links</div>
+          </div>
+        </div>
+
+        <!-- Employee Dashboard -->
+        <div class="dashboard-card" onclick="showEmployeeDashboard()">
+          <div class="text-6xl mb-4 text-center">👤</div>
+          <h2 class="text-2xl font-bold text-slate-800 mb-3 text-center">Employee</h2>
+          <p class="text-slate-600 text-center mb-4">
+            View your personal shifts and update your attendance status
+          </p>
+          <div class="space-y-2 text-sm text-slate-500">
+            <div>✓ View your schedule</div>
+            <div>✓ Mark attendance status</div>
+            <div>✓ See upcoming shifts</div>
+            <div>✓ Track work history</div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Manager Dashboard -->
+  <div id="managerDashboard" class="hidden min-h-screen p-4 md:p-8">
+    <div class="max-w-7xl mx-auto">
+      <!-- Header -->
+      <div class="flex flex-col md:flex-row justify-between items-start md:items-center gap-4 mb-8">
+        <div>
+          <h1 class="text-4xl font-bold text-slate-800 mb-2">Staff Manager Dashboard</h1>
+          <p class="text-slate-600">Manage shifts and view staff status</p>
+        </div>
+        <div class="flex gap-3">
+          <button onclick="showView('calendar')" id="calendarBtn" class="btn-primary">
+            📅 Calendar
+          </button>
+          <button onclick="showView('list')" id="listBtn" class="btn-secondary">
+            📋 All Shifts
+          </button>
+          <button onclick="showView('staff')" id="staffBtn" class="btn-secondary">
+            👥 Employee Links
+          </button>
+          <button onclick="goBackToSelection()" class="btn-secondary">
+            ← Back
+          </button>
+        </div>
+      </div>
+
+      <!-- Add Shift Card -->
+      <div class="card p-6 mb-8">
+        <h2 class="text-2xl font-bold text-slate-800 mb-4">Add New Shift</h2>
+        <div class="grid grid-cols-1 md:grid-cols-3 gap-4 mb-4">
+          <div>
+            <label class="block text-sm font-semibold text-slate-700 mb-2">Staff Name</label>
+            <input type="text" id="staffName" placeholder="John Doe">
+          </div>
+          <div>
+            <label class="block text-sm font-semibold text-slate-700 mb-2">Date</label>
+            <input type="date" id="shiftDate">
+          </div>
+          <div>
+            <label class="block text-sm font-semibold text-slate-700 mb-2">Department</label>
+            <select id="department">
+              <option value="Sales">Sales</option>
+              <option value="Cashier">Cashier</option>
+              <option value="Stock">Stock</option>
+              <option value="Customer Service">Customer Service</option>
+              <option value="Management">Management</option>
+            </select>
+          </div>
+        </div>
+        <div class="grid grid-cols-1 md:grid-cols-3 gap-4 mb-4">
+          <div>
+            <label class="block text-sm font-semibold text-slate-700 mb-2">Start Time</label>
+            <input type="time" id="startTime">
+          </div>
+          <div>
+            <label class="block text-sm font-semibold text-slate-700 mb-2">End Time</label>
+            <input type="time" id="endTime">
+          </div>
+          <div class="flex items-end">
+            <button onclick="addShift()" class="btn-primary w-full">
+              ➕ Add Shift
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Calendar View -->
+      <div id="calendarView" class="card p-6">
+        <div class="flex justify-between items-center mb-6">
+          <h2 class="text-2xl font-bold text-slate-800">Weekly Calendar</h2>
+          <div class="flex gap-3">
+            <button onclick="changeWeek(-1)" class="btn-secondary">← Previous</button>
+            <button onclick="changeWeek(1)" class="btn-secondary">Next →</button>
+          </div>
+        </div>
+        <div id="weekDisplay" class="text-center text-lg font-semibold text-slate-700 mb-4"></div>
+        <div id="calendarGrid" class="grid grid-cols-1 md:grid-cols-7 gap-4"></div>
+      </div>
+
+      <!-- List View -->
+      <div id="listView" class="hidden card p-6">
+        <h2 class="text-2xl font-bold text-slate-800 mb-4">All Shifts</h2>
+        <div id="shiftsList"></div>
+      </div>
+
+      <!-- Staff Links View -->
+      <div id="staffView" class="hidden card p-6">
+        <h2 class="text-2xl font-bold text-slate-800 mb-4">Employee Schedule Links</h2>
+        <p class="text-slate-600 mb-6">Share these links with employees to view their personal schedules</p>
+        <div id="staffLinksList"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Employee Dashboard -->
+  <div id="employeeDashboard" class="hidden min-h-screen p-4 md:p-8">
+    <div class="max-w-5xl mx-auto">
+      <!-- Header -->
+      <div class="flex flex-col md:flex-row justify-between items-start md:items-center gap-4 mb-8">
+        <div>
+          <h1 class="text-4xl font-bold text-slate-800 mb-2">Employee Dashboard</h1>
+          <p class="text-slate-600">Select your name to view your schedule</p>
+        </div>
+        <button onclick="goBackToSelection()" class="btn-secondary">
+          ← Back
+        </button>
+      </div>
+
+      <!-- Employee Selection -->
+      <div class="card p-6 mb-8">
+        <h2 class="text-2xl font-bold text-slate-800 mb-4">Select Your Name</h2>
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-4" id="employeeList"></div>
+      </div>
+
+      <!-- Employee Schedule (hidden until employee selected) -->
+      <div id="employeeScheduleView" class="hidden">
+        <div class="card p-6 mb-6">
+          <div class="flex justify-between items-center">
+            <div>
+              <h2 class="text-3xl font-bold text-slate-800 mb-2" id="employeeViewName"></h2>
+              <p class="text-slate-600">Your personal schedule</p>
+            </div>
+            <button onclick="clearEmployeeSelection()" class="btn-secondary">
+              Change Employee
+            </button>
+          </div>
+        </div>
+
+        <div class="card p-6">
+          <h2 class="text-2xl font-bold text-slate-800 mb-6">Your Shifts</h2>
+          <div id="employeeShiftsList"></div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Edit Shift Modal -->
+  <div id="editModal" class="hidden modal-overlay" onclick="if(event.target === this) closeEditModal()">
+    <div class="modal-content" onclick="event.stopPropagation()">
+      <h2 class="text-2xl font-bold text-slate-800 mb-6">Edit Shift</h2>
+      <div class="space-y-4">
+        <div>
+          <label class="block text-sm font-semibold text-slate-700 mb-2">Staff Name</label>
+          <input type="text" id="editStaffName">
+        </div>
+        <div>
+          <label class="block text-sm font-semibold text-slate-700 mb-2">Date</label>
+          <input type="date" id="editShiftDate">
+        </div>
+        <div>
+          <label class="block text-sm font-semibold text-slate-700 mb-2">Department</label>
+          <select id="editDepartment">
+            <option value="Sales">Sales</option>
+            <option value="Cashier">Cashier</option>
+            <option value="Stock">Stock</option>
+            <option value="Customer Service">Customer Service</option>
+            <option value="Management">Management</option>
+          </select>
+        </div>
+        <div class="grid grid-cols-2 gap-4">
+          <div>
+            <label class="block text-sm font-semibold text-slate-700 mb-2">Start Time</label>
+            <input type="time" id="editStartTime">
+          </div>
+          <div>
+            <label class="block text-sm font-semibold text-slate-700 mb-2">End Time</label>
+            <input type="time" id="editEndTime">
+          </div>
+        </div>
+        <div class="flex gap-3 pt-4">
+          <button onclick="saveEdit()" class="btn-primary flex-1">Save Changes</button>
+          <button onclick="closeEditModal()" class="btn-secondary flex-1">Cancel</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    // Data Storage
+    let shifts = JSON.parse(localStorage.getItem('shifts') || '[]');
+    let currentWeekOffset = 0;
+    let editingShiftId = null;
+    let selectedEmployee = null;
+    let syncTimeout = null;
+
+    // Initialize
+    function init() {
+      // Set default date to today
+      const today = new Date();
+      const dateInput = document.getElementById('shiftDate');
+      if (dateInput) {
+        dateInput.valueAsDate = today;
+      }
+      
+      // Show selection screen by default
+      document.getElementById('selectionScreen').classList.remove('hidden');
+
+      // Listen for storage changes from other tabs/windows
+      window.addEventListener('storage', function(e) {
+        if (e.key === 'shifts') {
+          shifts = JSON.parse(e.newValue || '[]');
+          // Refresh current view
+          const managerDashboard = document.getElementById('managerDashboard');
+          const employeeDashboard = document.getElementById('employeeDashboard');
+          
+          if (!managerDashboard.classList.contains('hidden')) {
+            renderCalendar();
+            renderListView();
+            renderStaffLinks();
+          }
+          
+          if (!employeeDashboard.classList.contains('hidden') && selectedEmployee) {
+            renderEmployeeSchedule(selectedEmployee);
+            renderEmployeeList();
+          }
+        }
+      });
+    }
+
+    // Show sync indicator
+    function showSyncIndicator() {
+      const existing = document.querySelector('.sync-indicator');
+      if (existing) existing.remove();
+      
+      const indicator = document.createElement('div');
+      indicator.className = 'sync-indicator';
+      indicator.textContent = '✓ Status Updated';
+      document.body.appendChild(indicator);
+      
+      setTimeout(() => indicator.remove(), 2000);
+    }
+
+    // Navigation Functions
+    function showManagerDashboard() {
+      document.getElementById('selectionScreen').classList.add('hidden');
+      document.getElementById('employeeDashboard').classList.add('hidden');
+      document.getElementById('managerDashboard').classList.remove('hidden');
+      renderCalendar();
+    }
+
+    function showEmployeeDashboard() {
+      document.getElementById('selectionScreen').classList.add('hidden');
+      document.getElementById('managerDashboard').classList.add('hidden');
+      document.getElementById('employeeDashboard').classList.remove('hidden');
+      renderEmployeeList();
+    }
+
+    function goBackToSelection() {
+      document.getElementById('managerDashboard').classList.add('hidden');
+      document.getElementById('employeeDashboard').classList.add('hidden');
+      document.getElementById('selectionScreen').classList.remove('hidden');
+      selectedEmployee = null;
+    }
+
+    // Employee Dashboard Functions
+    function renderEmployeeList() {
+      const staffNames = [...new Set(shifts.map(s => s.staffName))].sort();
+      const list = document.getElementById('employeeList');
+
+      if (staffNames.length === 0) {
+        list.innerHTML = '<div class="col-span-2 text-center text-slate-400 py-8">No employees with shifts yet</div>';
+        return;
+      }
+
+      list.innerHTML = staffNames.map(name => {
+        const staffShifts = shifts.filter(s => s.staffName === name);
+        const upcomingShifts = staffShifts.filter(s => {
+          const shiftDate = new Date(s.date + 'T00:00:00');
+          return shiftDate >= new Date(new Date().toDateString());
+        });
+
+        return `
+          <div class="shift-card cursor-pointer hover:border-blue-500" onclick="selectEmployee('${name}')">
+            <div class="flex items-center gap-4">
+              <div class="text-4xl">👤</div>
+              <div class="flex-1">
+                <div class="font-bold text-xl text-slate-800 mb-1">${name}</div>
+                <div class="text-slate-600 text-sm">
+                  ${upcomingShifts.length} upcoming shift${upcomingShifts.length !== 1 ? 's' : ''}
+                </div>
+              </div>
+              <div class="text-2xl">→</div>
+            </div>
+          </div>
+        `;
+      }).join('');
+    }
+
+    function selectEmployee(name) {
+      selectedEmployee = name;
+      document.getElementById('employeeViewName').textContent = name;
+      document.getElementById('employeeScheduleView').classList.remove('hidden');
+      renderEmployeeSchedule(name);
+    }
+
+    function clearEmployeeSelection() {
+      selectedEmployee = null;
+      document.getElementById('employeeScheduleView').classList.add('hidden');
+      renderEmployeeList();
+    }
+
+    function renderEmployeeSchedule(employeeName) {
+      const employeeShifts = shifts
+        .filter(s => s.staffName === employeeName)
+        .sort((a, b) => {
+          const dateCompare = a.date.localeCompare(b.date);
+          if (dateCompare !== 0) return dateCompare;
+          return a.startTime.localeCompare(b.startTime);
+        });
+
+      const list = document.getElementById('employeeShiftsList');
+
+      if (employeeShifts.length === 0) {
+        list.innerHTML = '<div class="text-center text-slate-400 py-8">No shifts scheduled</div>';
+        return;
+      }
+
+      list.innerHTML = employeeShifts.map(shift => {
+        const date = new Date(shift.date + 'T00:00:00');
+        const dateStr = date.toLocaleDateString('en-US', { weekday: 'long', month: 'long', day: 'numeric', year: 'numeric' });
+        const isPast = date < new Date(new Date().toDateString());
+        
+        return `
+          <div class="shift-card">
+            <div class="mb-4">
+              <div class="text-sm font-semibold text-slate-500 mb-1">${dateStr}</div>
+              <div class="text-2xl font-bold text-slate-800 mb-2">
+                ${shift.startTime} - ${shift.endTime}
+              </div>
+              <div class="inline-block px-3 py-1 bg-slate-100 text-slate-700 rounded-lg font-semibold">
+                ${shift.department}
+              </div>
+            </div>
+            ${!isPast ? `
+              <div>
+                <div class="text-sm font-semibold text-slate-700 mb-2">Mark your status:</div>
+                <div class="flex flex-wrap gap-2">
+                  <button 
+                    onclick="updateStatus(${shift.id}, 'on-duty')"
+                    class="status-badge status-on-duty ${shift.status === 'on-duty' ? 'ring-2 ring-green-400' : ''}"
+                  >
+                    ✅ On Duty
+                  </button>
+                  <button 
+                    onclick="updateStatus(${shift.id}, 'not-yet')"
+                    class="status-badge status-not-yet ${shift.status === 'not-yet' ? 'ring-2 ring-yellow-400' : ''}"
+                  >
+                    🕐 Not Yet
+                  </button>
+                  <button 
+                    onclick="updateStatus(${shift.id}, 'absent')"
+                    class="status-badge status-absent ${shift.status === 'absent' ? 'ring-2 ring-red-400' : ''}"
+                  >
+                    ❌ Absent
+                  </button>
+                </div>
+              </div>
+            ` : `
+              <div class="text-slate-400 text-sm">Past shift - ${renderStatusBadge(shift, false)}</div>
+            `}
+          </div>
+        `;
+      }).join('');
+    }
+
+    // Manager Dashboard Functions
+    function addShift() {
+      const staffName = document.getElementById('staffName').value.trim();
+      const date = document.getElementById('shiftDate').value;
+      const department = document.getElementById('department').value;
+      const startTime = document.getElementById('startTime').value;
+      const endTime = document.getElementById('endTime').value;
+
+      if (!staffName || !date || !startTime || !endTime) {
+        alert('Please fill all fields');
+        return;
+      }
+
+      const shift = {
+        id: Date.now(),
+        staffName,
+        date,
+        department,
+        startTime,
+        endTime,
+        status: 'not-yet'
+      };
+
+      shifts.push(shift);
+      saveShifts();
+      
+      // Clear form
+      document.getElementById('staffName').value = '';
+      document.getElementById('shiftDate').valueAsDate = new Date();
+      document.getElementById('startTime').value = '';
+      document.getElementById('endTime').value = '';
+
+      showSyncIndicator();
+      renderCalendar();
+      renderListView();
+      renderStaffLinks();
+    }
+
+    function saveShifts() {
+      localStorage.setItem('shifts', JSON.stringify(shifts));
+    }
+
+    function deleteShift(id) {
+      if (confirm('Delete this shift?')) {
+        shifts = shifts.filter(s => s.id !== id);
+        saveShifts();
+        showSyncIndicator();
+        renderCalendar();
+        renderListView();
+        renderStaffLinks();
+      }
+    }
+
+    function editShift(id) {
+      const shift = shifts.find(s => s.id === id);
+      if (!shift) return;
+
+      editingShiftId = id;
+      document.getElementById('editStaffName').value = shift.staffName;
+      document.getElementById('editShiftDate').value = shift.date;
+      document.getElementById('editDepartment').value = shift.department;
+      document.getElementById('editStartTime').value = shift.startTime;
+      document.getElementById('editEndTime').value = shift.endTime;
+      document.getElementById('editModal').classList.remove('hidden');
+    }
+
+    function closeEditModal() {
+      document.getElementById('editModal').classList.add('hidden');
+      editingShiftId = null;
+    }
+
+    function saveEdit() {
+      const shift = shifts.find(s => s.id === editingShiftId);
+      if (!shift) return;
+
+      shift.staffName = document.getElementById('editStaffName').value.trim();
+      shift.date = document.getElementById('editShiftDate').value;
+      shift.department = document.getElementById('editDepartment').value;
+      shift.startTime = document.getElementById('editStartTime').value;
+      shift.endTime = document.getElementById('editEndTime').value;
+
+      saveShifts();
+      closeEditModal();
+      showSyncIndicator();
+      renderCalendar();
+      renderListView();
+      renderStaffLinks();
+    }
+
+    function updateStatus(id, status) {
+      const shift = shifts.find(s => s.id === id);
+      if (shift) {
+        shift.status = status;
+        saveShifts();
+        showSyncIndicator();
+        
+        // Refresh all views
+        renderCalendar();
+        renderListView();
+        
+        // Refresh employee schedule if viewing
+        if (selectedEmployee) {
+          renderEmployeeSchedule(selectedEmployee);
+        }
+      }
+    }
+
+    function getWeekDates(offset = 0) {
+      const today = new Date();
+      const monday = new Date(today);
+      monday.setDate(today.getDate() - today.getDay() + 1 + (offset * 7));
+      
+      const dates = [];
+      for (let i = 0; i < 7; i++) {
+        const date = new Date(monday);
+        date.setDate(monday.getDate() + i);
+        dates.push(date);
+      }
+      return dates;
+    }
+
+    function changeWeek(direction) {
+      currentWeekOffset += direction;
+      renderCalendar();
+    }
+
+    function renderCalendar() {
+      const dates = getWeekDates(currentWeekOffset);
+      const grid = document.getElementById('calendarGrid');
+      const weekDisplay = document.getElementById('weekDisplay');
+      
+      if (!grid || !weekDisplay) return;
+      
+      const startDate = dates[0].toLocaleDateString('en-US', { month: 'short', day: 'numeric' });
+      const endDate = dates[6].toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' });
+      weekDisplay.textContent = `${startDate} - ${endDate}`;
+      
+      grid.innerHTML = dates.map(date => {
+        const dateStr = date.toISOString().split('T')[0];
+        const dayShifts = shifts.filter(s => s.date === dateStr);
+        const dayName = date.toLocaleDateString('en-US', { weekday: 'short' });
+        const dayNum = date.getDate();
+        const isToday = dateStr === new Date().toISOString().split('T')[0];
+        
+        return `
+          <div class="calendar-day ${isToday ? 'border-blue-500' : ''}">
+            <div class="font-bold text-slate-800 mb-2">${dayName}</div>
+            <div class="text-2xl font-bold text-slate-600 mb-3">${dayNum}</div>
+            ${dayShifts.map(shift => `
+              <div class="text-xs bg-slate-50 p-2 rounded-lg mb-2 border border-slate-200">
+                <div class="font-semibold text-slate-800">${shift.staffName}</div>
+                <div class="text-slate-600">${shift.startTime} - ${shift.endTime}</div>
+                <div class="text-slate-500">${shift.department}</div>
+                <div class="mt-1">
+                  ${renderStatusBadge(shift, true)}
+                </div>
+              </div>
+            `).join('') || '<div class="text-slate-400 text-sm">No shifts</div>'}
+          </div>
+        `;
+      }).join('');
+    }
+
+    function renderListView() {
+      const list = document.getElementById('shiftsList');
+      if (!list) return;
+      
+      const sortedShifts = [...shifts].sort((a, b) => {
+        const dateCompare = a.date.localeCompare(b.date);
+        if (dateCompare !== 0) return dateCompare;
+        return a.startTime.localeCompare(b.startTime);
+      });
+
+      if (sortedShifts.length === 0) {
+        list.innerHTML = '<div class="text-center text-slate-400 py-8">No shifts scheduled</div>';
+        return;
+      }
+
+      list.innerHTML = sortedShifts.map(shift => {
+        const date = new Date(shift.date + 'T00:00:00');
+        const dateStr = date.toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric', year: 'numeric' });
+        
+        return `
+          <div class="shift-card">
+            <div class="flex flex-col md:flex-row md:items-center justify-between gap-4">
+              <div class="flex-1">
+                <div class="flex flex-wrap items-center gap-3 mb-2">
+                  <span class="font-bold text-lg text-slate-800">${shift.staffName}</span>
+                  <span class="px-3 py-1 bg-slate-100 text-slate-700 rounded-lg text-sm font-semibold">
+                    ${shift.department}
+                  </span>
+                </div>
+                <div class="text-slate-600">
+                  📅 ${dateStr}
+                </div>
+                <div class="text-slate-600">
+                  🕐 ${shift.startTime} - ${shift.endTime}
+                </div>
+              </div>
+              <div class="flex flex-col md:flex-row items-start md:items-center gap-3">
+                ${renderStatusBadge(shift, false)}
+                <div class="flex gap-2">
+                  <button onclick="editShift(${shift.id})" class="btn-secondary text-sm px-4 py-2">
+                    ✏️ Edit
+                  </button>
+                  <button onclick="deleteShift(${shift.id})" class="btn-danger">
+                    🗑️ Delete
+                  </button>
+                </div>
+              </div>
+            </div>
+          </div>
+        `;
+      }).join('');
+    }
+
+    function renderStatusBadge(shift, isCalendar) {
+      const statusConfig = {
+        'on-duty': { icon: '✅', text: 'On Duty', class: 'status-on-duty' },
+        'not-yet': { icon: '🕐', text: 'Not Yet', class: 'status-not-yet' },
+        'absent': { icon: '❌', text: 'Absent', class: 'status-absent' }
+      };
+      
+      const config = statusConfig[shift.status];
+      const size = isCalendar ? 'text-xs' : '';
+      
+      return `<span class="status-badge ${config.class} ${size}">${config.icon} ${config.text}</span>`;
+    }
+
+    function renderStaffLinks() {
+      const staffNames = [...new Set(shifts.map(s => s.staffName))].sort();
+      const list = document.getElementById('staffLinksList');
+      
+      if (!list) return;
+
+      if (staffNames.length === 0) {
+        list.innerHTML = '<div class="text-center text-slate-400 py-8">No staff members yet</div>';
+        return;
+      }
+
+      list.innerHTML = staffNames.map(name => {
+        const staffShifts = shifts.filter(s => s.staffName === name);
+        const link = `${window.location.origin}${window.location.pathname}`;
+        
+        return `
+          <div class="shift-card">
+            <div class="flex flex-col gap-4">
+              <div class="flex items-center justify-between">
+                <div>
+                  <div class="font-bold text-xl text-slate-800 mb-1">${name}</div>
+                  <div class="text-slate-600">${staffShifts.length} shift${staffShifts.length !== 1 ? 's' : ''}</div>
+                </div>
+              </div>
+              <div>
+                <label class="block text-sm font-semibold text-slate-700 mb-2">Employee Dashboard Link:</label>
+                <div class="copy-link">${link}</div>
+                <div class="text-xs text-slate-500 mt-2">Employee can select "${name}" from the Employee Dashboard</div>
+              </div>
+              <button onclick="copyLink('${link}')" class="btn-primary w-full md:w-auto">
+                📋 Copy Link
+              </button>
+            </div>
+          </div>
+        `;
+      }).join('');
+    }
+
+    function copyLink(link) {
+      navigator.clipboard.writeText(link).then(() => {
+        alert('Link copied to clipboard! Share this with your employee.');
+      });
+    }
+
+    function showView(view) {
+      const calendarView = document.getElementById('calendarView');
+      const listView = document.getElementById('listView');
+      const staffView = document.getElementById('staffView');
+      const calendarBtn = document.getElementById('calendarBtn');
+      const listBtn = document.getElementById('listBtn');
+      const staffBtn = document.getElementById('staffBtn');
+      
+      calendarView.classList.add('hidden');
+      listView.classList.add('hidden');
+      staffView.classList.add('hidden');
+      
+      calendarBtn.className = 'btn-secondary';
+      listBtn.className = 'btn-secondary';
+      staffBtn.className = 'btn-secondary';
+
+      if (view === 'calendar') {
+        calendarView.classList.remove('hidden');
+        calendarBtn.className = 'btn-primary';
+        renderCalendar();
+      } else if (view === 'list') {
+        listView.classList.remove('hidden');
+        listBtn.className = 'btn-primary';
+        renderListView();
+      } else if (view === 'staff') {
+        staffView.classList.remove('hidden');
+        staffBtn.className = 'btn-primary';
+        renderStaffLinks();
+      }
+    }
+
+    // Initialize on load
+    init();
+  </script>
+</body>
+</html>
